@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ヒットアンドブロー (PyScript)</title>
+  
+  <!-- PyScript 2024.11.1 の読み込み -->
+  <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
+  <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
+
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      background: var(--card);
+      padding: 2rem;
+      border-radius: 16px;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      border: 1px solid var(--border);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .rules {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .status-badge {
+      display: inline-block;
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+      padding: 0.2rem 0.75rem;
+      border-radius: 9999px;
+      background-color: #fef3c7;
+      color: #92400e;
+      font-weight: 600;
+    }
+
+    .status-badge.ready {
+      background-color: #dcfce7;
+      color: #166534;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      font-size: 1.5rem;
+      letter-spacing: 0.5rem;
+      text-align: center;
+      font-weight: bold;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    input[type="text"]:disabled {
+      background-color: #e2e8f0;
+      cursor: not-allowed;
+    }
+
+    button {
+      padding: 0.75rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+      color: white;
+      background-color: var(--primary);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    button:disabled {
+      background-color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+      min-height: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .clear-banner {
+      display: none;
+      background-color: #dcfce7;
+      border: 2px solid var(--success);
+      color: #14532d;
+      padding: 1.25rem;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .clear-banner h2 {
+      font-size: 1.3rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .clear-banner p {
+      font-size: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .btn-restart {
+      background-color: var(--success);
+      width: 100%;
+    }
+
+    .btn-restart:hover {
+      background-color: var(--success-hover);
+    }
+
+    .history-section h3 {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+    }
+
+    th, td {
+      padding: 0.6rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background-color: #f8fafc;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    td.guess-num {
+      font-family: monospace;
+      font-size: 1.2rem;
+      font-weight: bold;
+      letter-spacing: 0.2rem;
+    }
+
+    .badge-hit {
+      color: #dc2626;
+      font-weight: bold;
+    }
+
+    .badge-blow {
+      color: #2563eb;
+      font-weight: bold;
+    }
+
+    .empty-history {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 1.5rem 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>🎯 ヒット＆ブロー</h1>
+      <p class="rules">0〜9の重複しない4桁の数字を当ててください</p>
+      <span id="py-status" class="status-badge">Python 起動中...</span>
+    </header>
+
+    <!-- クリア時の表示エリア -->
+    <div id="clear-banner" class="clear-banner">
+      <h2>🎉 クリアおめでとうございます！</h2>
+      <p id="clear-message"></p>
+      <button class="btn-restart" py-click="reset_game">もう一度遊ぶ</button>
+    </div>
+
+    <!-- 入力エリア -->
+    <div class="input-group">
+      <input type="text" id="guess-input" maxlength="4" placeholder="1234" inputmode="numeric" py-keydown="handle_keydown" disabled>
+      <button id="submit-btn" py-click="check_guess" disabled>判定</button>
+    </div>
+    <div id="error-msg" class="error-msg"></div>
+
+    <!-- 履歴エリア -->
+    <div class="history-section">
+      <h3>
+        <span>予想履歴</span>
+        <span id="turn-counter">0 ターン目</span>
+      </h3>
+      <table>
+        <thead>
+          <tr>
+            <th>ターン</th>
+            <th>入力した数字</th>
+            <th>結果</th>
+          </tr>
+        </thead>
+        <tbody id="history-body">
+          <tr>
+            <td colspan="3" class="empty-history">まだ履歴がありません</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Python ゲームロジック -->
+  <script type="py">
+    import random
+    from pyscript import document
+
+    # ゲームの状態管理用変数
+    secret_numbers = []
+    turn_count = 0
+    is_cleared = False
+
+    def generate_unique_secret():
+        # 0~9の候補リストをシャッフルし、重複なしで4つ取り出す
+        candidates = list(range(10))
+        random.shuffle(candidates)
+        return candidates[:4]
+
+    def init_game():
+        global secret_numbers, turn_count, is_cleared
+        secret_numbers = generate_unique_secret()
+        turn_count = 0
+        is_cleared = False
+
+        # UIの初期化
+        input_el = document.querySelector("#guess-input")
+        submit_btn = document.querySelector("#submit-btn")
+        input_el.value = ""
+        input_el.disabled = False
+        submit_btn.disabled = False
+        input_el.focus()
+
+        document.querySelector("#error-msg").innerText = ""
+        document.querySelector("#clear-banner").style.display = "none"
+        document.querySelector("#turn-counter").innerText = "0 ターン目"
+        document.querySelector("#history-body").innerHTML = '<tr><td colspan="3" class="empty-history">まだ履歴がありません</td></tr>'
+
+    def validate_input(val):
+        if len(val) != 4:
+            return "4桁の数字を入力してください。"
+        if not val.isdigit():
+            return "数字（0〜9）のみを入力してください。"
+        if len(set(val)) != 4:
+            return "同じ数字は使えません（4桁すべて違う数字にしてください）。"
+        return ""
+
+    def check_guess(event=None):
+        global turn_count, is_cleared
+        if is_cleared:
+            return
+
+        input_el = document.querySelector("#guess-input")
+        error_el = document.querySelector("#error-msg")
+        guess_str = input_el.value.strip()
+
+        # バリデーション
+        err = validate_input(guess_str)
+        if err:
+            error_el.innerText = err
+            return
+
+        error_el.innerText = ""
+        turn_count += 1
+        document.querySelector("#turn-counter").innerText = f"{turn_count} ターン目"
+
+        # 文字列を整数リストに変換して判定
+        guess_nums = [int(c) for c in guess_str]
+        hits = sum(1 for i in range(4) if guess_nums[i] == secret_numbers[i])
+        blows = sum(1 for n in guess_nums if n in secret_numbers) - hits
+
+        # 履歴テーブルの更新（新しい履歴を一番上に追加）
+        history_body = document.querySelector("#history-body")
+        if turn_count == 1:
+            history_body.innerHTML = ""
+
+        new_row = f"""
+        <tr>
+          <td>{turn_count}</td>
+          <td class="guess-num">{guess_str}</td>
+          <td><span class="badge-hit">{hits} HIT</span> / <span class="badge-blow">{blows} BLOW</span></td>
+        </tr>
+        """
+        history_body.innerHTML = new_row + history_body.innerHTML
+
+        # クリア判定
+        if hits == 4:
+            is_cleared = True
+            input_el.disabled = True
+            document.querySelector("#submit-btn").disabled = True
+            
+            clear_banner = document.querySelector("#clear-banner")
+            clear_msg = document.querySelector("#clear-message")
+            clear_msg.innerHTML = f"正解は <strong>{guess_str}</strong> でした！<br>かかったターン数：<strong>{turn_count} ターン</strong>"
+            clear_banner.style.display = "block"
+        else:
+            input_el.value = ""
+            input_el.focus()
+
+    def handle_keydown(event):
+        if event.key == "Enter":
+            check_guess()
+
+    def reset_game(event):
+        init_game()
+
+    # 起動時のセットアップ
+    status_el = document.querySelector("#py-status")
+    status_el.innerText = "Python 準備完了"
+    status_el.classList.add("ready")
+    init_game()
+  </script>
+
+</body>
+</html>
